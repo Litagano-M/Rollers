@@ -7,6 +7,7 @@ public class PlayerController : MonoBehaviour
     public float moveForce;
     public float weaponCooldown;
     public bool invulnerable;
+    public LineRenderer aimingLaser;
     public GameObject bulletPrefab;
     public InputAction moveAction;
     public InputAction shootAction;
@@ -18,8 +19,8 @@ public class PlayerController : MonoBehaviour
     public AudioClip respawnSound;
 
     private Rigidbody playerRb;
+    private Plane aimingPlane;
     private Vector2 moveInput;
-    private Vector2 shootInput;
     private AudioSource playerAudio;
     private bool canShoot = true;
 
@@ -28,12 +29,17 @@ public class PlayerController : MonoBehaviour
     {
         playerRb = GetComponent<Rigidbody>();
         playerAudio = Camera.main.GetComponent<AudioSource>();
+
+        // Set up invisible infinite plane to be used for mouse aiming calculations in Update()
+        GameObject floor = GameObject.Find("Floor");
+        aimingPlane = new Plane(floor.transform.up, floor.transform.position);
     }
 
     void OnEnable()
     {
         moveAction.Enable();
         shootAction.Enable();
+        aimingLaser.enabled = true;
         canShoot = true;
     }
 
@@ -41,6 +47,7 @@ public class PlayerController : MonoBehaviour
     {
         moveAction.Disable();
         shootAction.Disable();
+        aimingLaser.enabled = false;
     }
 
     // Update is called once per frame
@@ -48,10 +55,22 @@ public class PlayerController : MonoBehaviour
     {
         moveInput = moveAction.ReadValue<Vector2>();
 
+        Ray rayFromCamera = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
+        Vector3 aimDirection = Vector3.zero;
+
+        // Cast a ray from the camera in the direction of the mouse to the aiming plane and calculate where the player is aiming
+        if (aimingPlane.Raycast(rayFromCamera, out float enter))
+        {
+            Vector3 hitPoint = rayFromCamera.GetPoint(enter);
+            aimDirection = (hitPoint - playerRb.position);
+
+            PointAimingLaser(aimDirection);
+        }
+
+
         if (shootAction.IsPressed())
         {
-            shootInput = shootAction.ReadValue<Vector2>();
-            Shoot(shootInput);
+            Shoot(aimDirection);
         }
     }
 
@@ -92,19 +111,43 @@ public class PlayerController : MonoBehaviour
         gameObject.SetActive(true);
     }
 
-    // Moves player in the direction of WASD keys
     private void MovePlayer()
     {
         Vector3 movementDirection = new Vector3(moveInput.x, 0, moveInput.y);
         playerRb.AddForce(movementDirection * moveForce * Time.deltaTime, ForceMode.VelocityChange);
     }
 
-    private void Shoot(Vector2 direction)
+    private void PointAimingLaser(Vector3 direction)
+    {
+        // Project direction onto the XZ plane to make it parallel to the floor
+        Vector3 directionOnXZPlane = new Vector3(direction.x, 0, direction.z);
+        Ray aimRay = new Ray(playerRb.position, directionOnXZPlane);
+
+        // aimRay should only collide with the walls so the aiming laser is not blocked by enemies or the bullets the player fires
+        GameObject[] walls = GameObject.FindGameObjectsWithTag("Wall");
+
+        foreach (GameObject wall in walls)
+        {
+            if (wall.GetComponent<Collider>().Raycast(aimRay, out RaycastHit hitInfo, 100f))
+            {
+                Vector3 aimLaserStartPos = aimRay.origin;
+                Vector3 aimLaserEndPos = hitInfo.point;
+                aimingLaser.SetPositions(new Vector3[] { aimLaserStartPos, aimLaserEndPos });
+            }
+        }
+    }
+
+    private void Shoot(Vector3 direction)
     {
         if (canShoot)
         {
-            Vector3 directionOnXZPlane = new Vector3(direction.x, 0, direction.y);
+            // Project direction onto the XZ plane to make it parallel to the floor
+            Vector3 directionOnXZPlane = new Vector3(direction.x, 0, direction.z);
+
+            // Use projected vector and the forward vector to calculate angle around the player, parallel to floor, to shoot bullets at
             float angleOfDirection = Vector3.Angle(Vector3.forward, directionOnXZPlane);
+
+            // Vector3.Angle only returns a value between 0 and 180, so this is needed to cover all 360 degrees
             float adjustedAngleOfDirection = -angleOfDirection * Mathf.Sign(direction.x);
 
             Instantiate(bulletPrefab, transform.position, Quaternion.Euler(90, 0, adjustedAngleOfDirection));
