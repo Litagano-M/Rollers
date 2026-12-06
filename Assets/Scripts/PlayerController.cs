@@ -20,6 +20,7 @@ public class PlayerController : MonoBehaviour
 
     private Rigidbody playerRb;
     private Plane aimingPlane;
+    private Ray aimRay;
     private Vector2 moveInput;
     private AudioSource playerAudio;
     private bool canShoot = true;
@@ -62,7 +63,7 @@ public class PlayerController : MonoBehaviour
         if (aimingPlane.Raycast(rayFromCamera, out float enter))
         {
             Vector3 hitPoint = rayFromCamera.GetPoint(enter);
-            aimDirection = (hitPoint - playerRb.position);
+            aimDirection = (hitPoint - transform.position);
 
             PointAimingLaser(aimDirection);
         }
@@ -111,6 +112,11 @@ public class PlayerController : MonoBehaviour
         gameObject.SetActive(true);
     }
 
+    public Ray GetAimingRay()
+    {
+        return aimRay;
+    }
+
     private void MovePlayer()
     {
         Vector3 movementDirection = new Vector3(moveInput.x, 0, moveInput.y);
@@ -121,7 +127,7 @@ public class PlayerController : MonoBehaviour
     {
         // Project direction onto the XZ plane to make it parallel to the floor
         Vector3 directionOnXZPlane = new Vector3(direction.x, 0, direction.z);
-        Ray aimRay = new Ray(playerRb.position, directionOnXZPlane);
+        aimRay = new Ray(transform.position, directionOnXZPlane);
 
         // aimRay should only collide with the walls so the aiming laser is not blocked by enemies or the bullets the player fires
         GameObject[] walls = GameObject.FindGameObjectsWithTag("Wall");

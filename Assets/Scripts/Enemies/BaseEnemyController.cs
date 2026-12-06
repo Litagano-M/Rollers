@@ -1,21 +1,21 @@
 using UnityEngine;
 
-public class EnemyController : MonoBehaviour
+public abstract class BaseEnemyController : MonoBehaviour
 {
     public float baseMoveForce;
     public int pointWorth;
     public ParticleSystem deathExplosionParticle;
     public AudioClip deathSound;
 
-    [SerializeField] private float difficultyAdjustedMoveForce;
-    private GameObject player;
-    private GameManager gameManager;
-    private PlayerController playerController;
-    private AudioSource enemyAudio;
-    private Rigidbody enemyRb;
+    [SerializeField] protected float difficultyAdjustedMoveForce;
+    protected GameObject player;
+    protected GameManager gameManager;
+    protected PlayerController playerController;
+    protected AudioSource enemyAudio;
+    protected Rigidbody enemyRb;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
-    private void Start()
+    protected virtual void Start()
     {
         player = GameObject.Find("Player");
         playerController = player.GetComponent<PlayerController>();
@@ -27,12 +27,12 @@ public class EnemyController : MonoBehaviour
 
     private void FixedUpdate()
     {
-        Vector3 towardsPlayer = (player.transform.position - transform.position).normalized;
-
-        enemyRb.AddForce(towardsPlayer * difficultyAdjustedMoveForce * Time.deltaTime, ForceMode.VelocityChange);
+        Move();
     }
 
-    private void OnCollisionEnter(Collision collision)
+    protected abstract void Move();
+
+    protected virtual void OnCollisionEnter(Collision collision)
     {
         if (collision.gameObject.CompareTag("Player"))
         {
