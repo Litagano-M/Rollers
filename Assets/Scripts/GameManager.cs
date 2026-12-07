@@ -27,7 +27,7 @@ public class GameManager : MonoBehaviour
     {
         get
         {
-            return timeElapsedInSeconds / 30;
+            return timeElapsedInSeconds / 45;
         }
     }
 

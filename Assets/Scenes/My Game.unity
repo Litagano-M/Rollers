@@ -2672,6 +2672,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3ac418eb9750c3d41996d98f54273508, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpawnManager
+  player: {fileID: 1676387674}
   enemies:
   - {fileID: 3377798059589983686, guid: 558f09aee0a21f44e9fcd45c0d793ac4, type: 3}
   - {fileID: 3377798059589983686, guid: 11b90edd1ca9281468bbcd1dfba38c4e, type: 3}

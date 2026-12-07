@@ -127,18 +127,23 @@ public class PlayerController : MonoBehaviour
     {
         // Project direction onto the XZ plane to make it parallel to the floor
         Vector3 directionOnXZPlane = new Vector3(direction.x, 0, direction.z);
-        aimRay = new Ray(transform.position, directionOnXZPlane);
 
-        // aimRay should only collide with the walls so the aiming laser is not blocked by enemies or the bullets the player fires
-        GameObject[] walls = GameObject.FindGameObjectsWithTag("Wall");
-
-        foreach (GameObject wall in walls)
+        // Only update the aiming laser if the projection is not zero (in other words, if the player's cursor is not directly on top of the player object)
+        if (directionOnXZPlane != Vector3.zero)
         {
-            if (wall.GetComponent<Collider>().Raycast(aimRay, out RaycastHit hitInfo, 100f))
+            aimRay = new Ray(transform.position, directionOnXZPlane);
+
+            // aimRay should only collide with the walls so the aiming laser is not blocked by enemies or the bullets the player fires
+            GameObject[] walls = GameObject.FindGameObjectsWithTag("Wall");
+
+            foreach (GameObject wall in walls)
             {
-                Vector3 aimLaserStartPos = aimRay.origin;
-                Vector3 aimLaserEndPos = hitInfo.point;
-                aimingLaser.SetPositions(new Vector3[] { aimLaserStartPos, aimLaserEndPos });
+                if (wall.GetComponent<Collider>().Raycast(aimRay, out RaycastHit hitInfo, 100f))
+                {
+                    Vector3 aimLaserStartPos = aimRay.origin;
+                    Vector3 aimLaserEndPos = hitInfo.point;
+                    aimingLaser.SetPositions(new Vector3[] { aimLaserStartPos, aimLaserEndPos });
+                }
             }
         }
     }
