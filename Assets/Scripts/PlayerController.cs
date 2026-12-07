@@ -155,9 +155,10 @@ public class PlayerController : MonoBehaviour
 
             // Vector3.Angle only returns a value between 0 and 180, so this is needed to cover all 360 degrees
             float adjustedAngleOfDirection = -angleOfDirection * Mathf.Sign(direction.x);
+            float randomSpread = Random.Range(-2.5f, 2.5f);
 
-            Instantiate(bulletPrefab, transform.position, Quaternion.Euler(90, 0, adjustedAngleOfDirection));
-            playerAudio.PlayOneShot(shootSound, 0.5f);
+            Instantiate(bulletPrefab, transform.position, Quaternion.Euler(90, 0, adjustedAngleOfDirection + randomSpread));
+            playerAudio.PlayOneShot(shootSound, volumeScale: 0.5f);
             canShoot = false;
 
             StartCoroutine(ShootCooldownRoutine());
